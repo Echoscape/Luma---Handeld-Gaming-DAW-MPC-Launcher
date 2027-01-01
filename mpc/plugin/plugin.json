@@ -1,0 +1,20 @@
+{
+  "name": "Luma 8",
+  "manufacturer": "ECHOSCAPE",
+  "version": "1.0.0",
+  "format": "vst2",
+  "kind": "instrument",
+  "uid": "EcLu",
+  "category": "Synth",
+  "numInputs": 0,
+  "numOutputs": 2,
+  "file32": "VST/luma8-arm32.so",
+  "file64": "VST/luma8-arm64.so",
+  "macOS-arm64": "VST/macOS-arm64/Luma8.vst",
+  "macOS-intel64": "VST/macOS-intel64/Luma8.vst",
+  "windows-intel64": "VST/windows-intel64/luma8.dll",
+  "description": "The pocket groovebox as an instrument: eight lanes, nine sound engines, 2,100 chop recipes and a step sequencer that plays in time with the MPC.",
+  "author": "ECHOSCAPE",
+  "url": "https://www.thumpermusic.us/",
+  "license": "MIT"
+}

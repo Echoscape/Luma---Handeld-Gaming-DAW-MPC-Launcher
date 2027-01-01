@@ -107,7 +107,7 @@ struct Voice {
 struct Lane {
     float p[kParams] = {}, want[kParams] = {}; Step step[kPatterns][kSteps]; drums::Grid beat[kPatterns] = {};
     long next = 0; double lateRoll = 0;
-    struct Held { int deg, key; bool seq; double off; float vel; }; Held held[24]; int nHeld = 0;    // what the arp walks over
+    struct Held { int deg, key; bool seq; double off; float vel; int semi; }; Held held[24]; int nHeld = 0;    // what the arp walks over
     struct Off { int id; double at; }; Off off[32]; int nOff = 0;
     struct Later { double at; int kind, a; float vel; int b; bool rev; }; Later later[16]; int nLater = 0;
     double arpAt = 0; int arpK = 0, chipId = -1; double chipPh = 0; Svf fl, fr; float duckless = 0;
@@ -131,6 +131,16 @@ public:
     // ---- from the app's thread ----
     struct Cmd { char op; int a = 0, b = 0, c = 0, d = 0; float f = 0; Step s; std::shared_ptr<Clip> clip; };
     void send(Cmd c) { std::lock_guard<std::mutex> g(mu_); trash_.clear(); if (queue_.size() < 16384) queue_.push_back(std::move(c)); }
+    void now(Cmd c) { apply(c); }                                         // the same, from the sound card's thread: no wait, no lock
+    // Follows another sequencer (the MPC): call before every process(). beats: where it is, in quarter notes from the start of the song.
+    void follow(bool on, double beats, double bpm)
+    {
+        bpm_ = clamp((float)bpm, 20, 300); hosted_ = true;
+        if (!on) { if (playing_) { Cmd c{}; c.op = 't'; apply(c); } return; }
+        const double p = std::max(0., beats * 4), in = std::fmod(p, 16.); hostPos_ = p;
+        if (playing_) { double d = in - pos_; d -= 16 * std::floor(d / 16 + .5); if (std::fabs(d) < .75) { pos_ += d; if (pos_ < 0) pos_ = 0; return; } }   // the same place, or a hair off
+        Cmd c{}; c.op = 't'; c.a = 1; apply(c); pos_ = in; pat_ = patternAt((long)(p / 16)); for (auto& x : lane_) { x.next = (long)std::ceil(in - 1e-6); x.arpAt = in; }
+    }
     static void cutEqual(Clip& c, int n) { chop::Snapshot t; chop::CutSpec k; k.count = n; chop::makeSlices(*c.s, k, 120, t); c.start = t.start; c.end = t.end; }
 
     // ---- the sound card's thread ----
@@ -145,6 +155,8 @@ private:
     std::mutex mu_; std::vector<Cmd> queue_; std::vector<std::shared_ptr<Clip>> trash_;
     float sr_ = 48000; Lane lane_[kLanes]; Voice v_[kVoices]; Rng rng_; uint32_t clock_ = 0; int ids_ = 0;
     double pos_ = 0; bool playing_ = false; float bpm_ = 148, pump_ = 0, duck_ = 0, gain_ = 1; int pat_ = 0, nextPat_ = 0, root_ = 9, scale_ = 0, sel_ = 0, chain_ = 0; float lim_ = 1; int scopeAt_ = 0, scopeSkip_ = 0;
+    bool hosted_ = false; double hostPos_ = 0;
+    int patternAt(long bar) const { if (!chain_) return nextPat_; int n = 0; for (int i = 0; i < 4; ++i) n += chain_ >> i & 1; int k = (int)(bar % n); for (int i = 0; i < 4; ++i) if (chain_ >> i & 1 && !k--) return i; return 0; }
     std::vector<float> dl_, dr_, ch_, rv_[8]; size_t dw_ = 0, cw_ = 0, rw_[8] = {}; float rs_[8] = {}, dlp_ = 0, drp_ = 0, chPh_ = 0;
 
     // ---- notes ----
@@ -153,10 +165,10 @@ private:
         static const std::vector<int> s[8] = {{0, 2, 3, 5, 7, 8, 10}, {0, 2, 4, 5, 7, 9, 11}, {0, 2, 3, 5, 7, 9, 10}, {0, 1, 3, 5, 7, 8, 10}, {0, 2, 4, 6, 7, 9, 11}, {0, 2, 3, 5, 7, 8, 11}, {0, 3, 5, 7, 10}, {0, 2, 4, 7, 9}};
         return s[i & 7];
     }
-    float note(const Lane& l, int deg) const
+    float note(const Lane& l, int deg, int semi = 0) const               // semi: how far a played key is above the scale's note
     {
         const auto& s = scaleOf(scale_); const int n = (int)s.size(), o = deg >= 0 ? deg / n : -((n - 1 - deg) / n);
-        return (float)(48 + root_ + s[(size_t)(deg - o * n)] + 12 * (o + (int)std::lround(l.p[pOctave])));
+        return (float)(48 + root_ + s[(size_t)(deg - o * n)] + 12 * (o + (int)std::lround(l.p[pOctave])) + semi);
     }
     int eng(int i) const { return (int)std::lround(lane_[i].p[pEngine]); }
     Voice& grab(int lane)
@@ -193,15 +205,15 @@ private:
     static int chordOf(int kind, int* o) { static const int n[6] = {1, 2, 3, 4, 5, 3}, d[6][5] = {{0}, {0, 4}, {0, 2, 4}, {0, 2, 4, 6}, {0, 2, 4, 6, 8}, {0, 3, 4}}; kind = kind < 0 ? 0 : kind > 5 ? 5 : kind; std::copy(d[kind], d[kind] + n[kind], o); return n[kind]; }
 
     // key: which button holds it (-1 from the sequencer, which gives a length instead)
-    void press(int li, int deg, int key, float vel, double len)
+    void press(int li, int deg, int key, float vel, double len, int semi = 0)
     {
         Lane& l = lane_[li]; const int e = eng(li);
         if (e == eDrums) { hit(li, deg, vel); return; }
         if (e == eCell) { startSlice(li, deg, 0, false, vel, key); return; }
         int ch[5]; const int n = chordOf((int)std::lround(l.p[pChord]), ch);
         const bool first = l.nHeld == 0; const int arp = (int)std::lround(l.p[pArp]);
-        for (int i = 0; i < n && l.nHeld < 24; ++i) l.held[l.nHeld++] = {deg + ch[i], key, key < 0, pos_ + len, vel};
-        if (arp == aOff) { for (int i = 0; i < n; ++i) { const int id = start(li, note(l, deg + ch[i]), vel * (n > 2 ? .8f : 1.f)); if (key < 0) offAt(l, id, pos_ + len); else for (auto& v : v_) if (v.on && v.id == id) v.row = 100 + key; } }
+        for (int i = 0; i < n && l.nHeld < 24; ++i) l.held[l.nHeld++] = {deg + ch[i], key, key < 0, pos_ + len, vel, semi};
+        if (arp == aOff) { for (int i = 0; i < n; ++i) { const int id = start(li, note(l, deg + ch[i], semi), vel * (n > 2 ? .8f : 1.f)); if (key < 0) offAt(l, id, pos_ + len); else for (auto& v : v_) if (v.on && v.id == id) v.row = 100 + key; } }
         else if (first) { l.arpAt = pos_; l.arpK = 0; }
     }
     void release(int li, int key)
@@ -232,8 +244,8 @@ private:
         for (int i = 0; i < l.nHeld;) if (l.held[i].seq && pos_ >= l.held[i].off) { for (int j = i; j + 1 < l.nHeld; ++j) l.held[j] = l.held[j + 1]; --l.nHeld; } else ++i;
         const int arp = (int)std::lround(l.p[pArp]), e = eng(li);
         if (arp == aOff || !l.nHeld || e >= eCell) { if (l.chipId >= 0) { stopId(l.chipId); l.chipId = -1; } return; }
-        int d[24]; const int n = l.nHeld; for (int i = 0; i < n; ++i) d[i] = l.held[i].deg; std::sort(d, d + n); const int uniq = (int)(std::unique(d, d + n) - d), oct = 1 + (int)(l.p[pOct] * 3.99f), size = (int)scaleOf(scale_).size(), all = uniq * oct;
-        auto nth = [&](int k) { return note(l, d[k % uniq] + size * (k / uniq)); };
+        int d[24]; const int n = l.nHeld; for (int i = 0; i < n; ++i) d[i] = l.held[i].deg * 16 + l.held[i].semi; std::sort(d, d + n); const int uniq = (int)(std::unique(d, d + n) - d), oct = 1 + (int)(l.p[pOct] * 3.99f), size = (int)scaleOf(scale_).size(), all = uniq * oct;
+        auto nth = [&](int k) { const int x = d[k % uniq], semi = x & 15; return note(l, (x - semi) / 16 + size * (k / uniq), semi); };
         if (arp == aChip) {                                               // the console trick: one held voice that flicks through the chord
             const double rate = 14 + 46 * l.p[pRate]; Voice* v = nullptr; for (auto& x : v_) if (x.on && x.id == l.chipId && x.gate) v = &x;
             if (!v) { l.chipPh = 0; l.chipId = start(li, nth(0), l.held[0].vel); for (auto& x : v_) if (x.on && x.id == l.chipId) v = &x; } else l.chipPh += rate * kChunk / sr_;
@@ -256,10 +268,12 @@ private:
             case 'w': for (auto& s : l.step[c.b & 3]) s = Step(); l.beat[c.b & 3] = {}; break;
             case 'k': { Lane& q = lane_[sel_]; if (c.b) press(sel_, c.a + (eng(sel_) >= eCell ? c.d : 0), c.a, c.f, 0); else for (int i = 0; i < kLanes; ++i) release(i, c.a); (void)q; break; }
             case 'n': if (c.d) press(li, c.b, c.c, c.f, 0); else release(li, c.c); break;
+            case 'm': { const auto& q = scaleOf(scale_); const int x = c.b - 48 - root_, o = (int)std::floor(x / 12.f), in = x - 12 * o; int i = (int)q.size() - 1; while (i && q[(size_t)i] > in) --i;   // a piano key: the scale's note below it, and how far above that
+                if (c.d) press(li, i + o * (int)q.size(), c.c, c.f, 0, in - q[(size_t)i]); else release(li, c.c); break; }
             case 't': playing_ = c.a; if (playing_) { pos_ = 0; pat_ = nextPat_; for (auto& x : lane_) { x.next = 0; x.arpAt = 0; x.nLater = x.nOff = 0; } for (int i = 0; i < kLanes; ++i) silence(i); } else for (int i = 0; i < kLanes; ++i) { Lane& x = lane_[i]; x.nLater = 0; x.nHeld = 0; for (int j = 0; j < x.nOff; ++j) stopId(x.off[j].id); x.nOff = 0; for (auto& v : v_) if (v.on && v.lane == i) v.gate = false; } break;
             case 'q': nextPat_ = c.a & 3; if (!playing_) pat_ = nextPat_; break;
             case 'c': chain_ = c.a & 15; break;
-            case 'b': bpm_ = clamp(c.f, 40, 240); break;
+            case 'b': if (!hosted_) bpm_ = clamp(c.f, 40, 240); break;
             case 'y': root_ = ((c.a % 12) + 12) % 12; scale_ = c.b & 7; break;
             case 'l': sel_ = li; break;
             case 'u': pump_ = clamp(c.f, 0, 1); break;
@@ -333,7 +347,8 @@ private:
         if (mu_.try_lock()) { for (auto& c : queue_) apply(c); queue_.clear(); mu_.unlock(); }
         clock_ += 1; const double adv = (double)n * bpm_ * 4 / 60 / sr_;
         if (playing_ && pos_ >= 16) { pos_ -= 16; for (auto& l : lane_) { l.next -= 16; l.arpAt -= 16; for (int i = 0; i < l.nOff; ++i) l.off[i].at -= 16; for (int i = 0; i < l.nLater; ++i) l.later[i].at -= 16; for (int i = 0; i < l.nHeld; ++i) l.held[i].off -= 16; }
-            if (chain_) { for (int i = 1; i <= 4; ++i) { const int c = (pat_ + i) & 3; if (chain_ >> c & 1) { nextPat_ = c; break; } } } pat_ = nextPat_; }
+            if (hosted_) nextPat_ = chain_ ? patternAt(std::lround(hostPos_ / 16)) : nextPat_;
+            else if (chain_) { for (int i = 1; i <= 4; ++i) { const int c = (pat_ + i) & 3; if (chain_ >> c & 1) { nextPat_ = c; break; } } } pat_ = nextPat_; }
         for (int i = 0; i < kLanes; ++i) { Lane& l = lane_[i]; for (int k = 0; k < pArp; ++k) l.p[k] += (l.want[k] - l.p[k]) * .12f; tick(i); }
         float ML[kChunk] = {}, MR[kChunk] = {}, CS[kChunk] = {}, DL[kChunk] = {}, DR[kChunk] = {}, RL[kChunk] = {}, RR[kChunk] = {}; const float dk = 1 - pump_ * .85f * duck_; duck_ *= std::exp(-(float)n / sr_ / .11f);
         for (int li = 0; li < kLanes; ++li) {
@@ -348,7 +363,7 @@ private:
         for (int i = 0; i < n; ++i) { float a = ML[i] * gain_, b = MR[i] * gain_; const float pk = std::max(std::fabs(a), std::fabs(b)), want = pk > .82f ? .82f / pk : 1; lim_ = want < lim_ ? lim_ + (want - lim_) * .35f : lim_ + (1 - lim_) * .00025f; a = soft(a * lim_); b = soft(b * lim_); out[i * 2] = a; out[i * 2 + 1] = b; top = std::max(top, std::max(std::fabs(a), std::fabs(b))); }
         master.store(std::max(top, master.load(std::memory_order_relaxed) * .95f), std::memory_order_relaxed);
         stepNow.store(playing_ ? (int)pos_ & 15 : -1, std::memory_order_relaxed); patNow.store(pat_, std::memory_order_relaxed); playingNow.store(playing_, std::memory_order_relaxed); posNow.store(pos_, std::memory_order_relaxed);
-        if (!playing_ && pos_ > 1e6) { pos_ -= 1e6; for (auto& l : lane_) { l.arpAt -= 1e6; for (int i = 0; i < l.nOff; ++i) l.off[i].at -= 1e6; } } pos_ += adv;
+        hostPos_ += adv; if (!playing_ && pos_ > 1e6) { pos_ -= 1e6; for (auto& l : lane_) { l.arpAt -= 1e6; for (int i = 0; i < l.nOff; ++i) l.off[i].at -= 1e6; } } pos_ += adv;
     }
     static float soft(float x) { const float a = std::fabs(x); return a <= .8f ? x : std::copysign(.8f + .19f * std::tanh((a - .8f) / .19f), x); }
     void snap(const float* L, const float* R, int n) { for (int i = 0; i < n; ++i) if (++scopeSkip_ >= 4) { scopeSkip_ = 0; scope[(size_t)scopeAt_].store((L[i] + R[i]) * .5f, std::memory_order_relaxed); scopeAt_ = (scopeAt_ + 1) & 255; } }

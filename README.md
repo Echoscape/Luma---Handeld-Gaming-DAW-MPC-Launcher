@@ -1,7 +1,7 @@
 # Luma 8
 
 A pocket groovebox by ECHOSCAPE: eight sound engines, drums, arps and Chop Lab's 2,100 chop recipes.
-Made for the ANBERNIC RG Rotate (720 x 720, Android 12). The MPC launcher and plugin will use the same sound engine.
+Made for the ANBERNIC RG Rotate (720 x 720, Android 12). The MPC launcher and the MPC plugin use the same sound engine.
 
 **Status: 0.1.2, test build.**
 
@@ -29,11 +29,20 @@ To let new builds install over old ones, add the repository secrets `KEYSTORE_B6
 (the same ones as Chop Lab). Without them each build has its own key, and Android asks you to uninstall first, which
 deletes your songs.
 
+## On an Akai MPC
+
+Test builds are in `mpc/releases/`. Each zip has an `INSTALL.txt`. They have not run on a real MPC yet.
+
+- **Launcher** (MPC OS 3.11): a tile in the mode menu. It closes the MPC software, fills the screen with Luma, and starts the MPC software again when you leave.
+- **Plugin** (MPC OS 3.10.1 or later): an instrument on a track. It follows the MPC's tempo and PLAY button, and is saved with the project.
+
 ## What is where
 
 - `engine/` the sound: `luma.h`, with Chop Lab's sample analysis and recipes in `engine/chop/`
 - `web/` the screens
 - `android/` the app around them
+- `mpc/shared/` songs, sounds and recipes for both MPC versions
+- `mpc/launcher/`, `mpc/plugin/` the two MPC versions: `build.sh` builds each, `test/` runs it with stand-ins for the MPC
 - `engine/test/` the tests: `engine_test.py` measures the sounds, `app_test.py` uses the whole app
 
 Fonts: Unbounded and Azeret Mono, under the SIL Open Font License (`web/FONT-LICENSES.txt`).

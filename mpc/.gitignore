@@ -1,0 +1,5 @@
+launcher/build/
+launcher/dist/
+plugin/build/
+__pycache__/
+plugin/skin/images/

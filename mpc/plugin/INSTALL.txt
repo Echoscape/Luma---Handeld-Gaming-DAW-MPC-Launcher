@@ -1,0 +1,31 @@
+LUMA 8 1.0 for Akai MPC (plugin)
+================================
+
+What it is
+  Luma 8, the pocket groovebox, as an instrument on an MPC track: eight lanes,
+  nine sound engines, 68 sounds, 2,100 chop recipes and a step sequencer that
+  plays in time with the MPC.
+
+Install on a standalone MPC (MPC OS 3.10.1 or later)
+  1. Preferences > Enhancements (Beta): switch on Enable Enhancements and
+     External Plugin Support.
+  2. Copy the folder "ECHOSCAPE - VST - Luma 8" into the "VST2 Plugins" folder
+     at the top of your SD card, USB drive or internal drive.
+  3. Add a plugin track and pick Luma 8. It is an instrument.
+
+The pages
+  SOUND  Pick an engine and a sound for the lane you chose at the top.
+  PLAY   Arp, chords, octave and glide. "In key" makes the pads play only notes
+         of the song's scale; "Piano" makes them play every note.
+  STEPS  Tap to place notes or drums. Patterns A to D.
+  LOAD   Chop recipes, and WAV or MP3 samples from any drive.
+  MIX    Level, pan, mute and solo for each lane.
+  SONG   Nine starter songs, which patterns play in turn, key and scale.
+
+Good to know
+  - A new track is empty and silent. Tap a starter song on SONG, then press PLAY.
+  - The MPC sets the tempo. To play only from the pads, switch off
+    "Play with the MPC" on STEPS.
+  - The preset browser has the songs first, then every sound. A sound preset
+    changes the lane you picked.
+  - "One lane per channel" on PLAY lets MIDI channels 1 to 8 play lanes 1 to 8.

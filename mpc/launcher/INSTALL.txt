@@ -1,0 +1,41 @@
+Luma 8 launcher (test version)
+==============================
+The pocket groovebox on the whole MPC screen: eight lanes, pads, Q-Links, sequencer, effects.
+For standalone MPC with MPC OS 3.11 or later. It has NOT been tried on a real MPC yet, so save your work first.
+
+INSTALL
+1. Unzip. Copy the "Launchers" folder to the top level of an SD card or USB drive
+   (so you get  <drive>/Launchers/Luma 8/launcher.json ), and put it in the MPC.
+   If the drive already has a "Launchers" folder, copy "Luma 8" into that one.
+2. On the MPC: Menu > Preferences > Enhancements. Turn on "Enable Enhancements". Leave "Launchers" on.
+
+OPEN IT
+1. SAVE YOUR PROJECT. Luma closes the MPC software, and MPC does not save by itself.
+2. Open the mode menu and go to the last page. Tap "LUMA 8: TAP TWICE". The menu closes and nothing else happens yet.
+3. Open the mode menu again. The tile now says "SAVED? TAP TO OPEN". Tap it within two minutes.
+4. The first time, tap the circle on the screen. This lines up the touchscreen.
+5. Turn the volume down the first time, then press PLAY. A demo song is loaded.
+"Back to MPC" (top right) closes Luma and starts MPC again.
+
+THE MPC'S OWN CONTROLS
+Pads        Sound and Song pages: 16 notes that are always in key (or 16 chops, or the 8 drums). Banks A-D: octaves or more chops.
+            Steps page: the 16 steps. The button "Pads: steps" changes them to notes.
+            Mix page: pads 1-8 mute, 9-16 solo.      Shift + pads 1-8: pick a lane.
+Q-Links     The four dials on the right of the screen. Hold Shift for fine steps.
+Data wheel  Sound page: next sound. Steps: up and down. Mix: level. Song: tempo. Loading: next file, press to open.
+PLAY, STOP, REC, NOTE REPEAT (arp), TAP TEMPO, UNDO, COPY, ERASE, MAIN, MIX and MENU do what they say.
+A MIDI keyboard plays the picked lane.
+
+YOUR MUSIC
+Songs save themselves in "Launchers/Luma 8/songs".
+Song page > Save as WAV puts the whole song and each lane in the folder "Luma" on the same drive, as loops to use in MPC.
+Songs are the same files as in the Luma 8 handheld app. Samples are copied next to the song.
+
+IF SOMETHING IS WRONG
+- The screen stays black: wait. After 20 seconds it tries another way to show the picture, and after about a minute
+  without a touch MPC comes back by itself.
+- No sound: Song > Settings > change "Sound goes to outputs".
+- If MPC doesn't come back, hold the power button to switch it off, then on again.
+- Please send the file "luma.log" from the "Luma 8" folder with any problem report.
+
+REMOVE IT: delete the "Luma 8" folder. It changes nothing in the MPC's own system.
