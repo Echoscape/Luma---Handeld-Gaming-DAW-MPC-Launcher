@@ -31,7 +31,7 @@ deletes your songs.
 
 ## On an Akai MPC
 
-Test builds are in `mpc/releases/`. Each zip has an `INSTALL.txt`. They have not run on a real MPC yet.
+Download both from the [ECHOSCAPE Plugin Store](https://echoscape.github.io/Echoscape-MPC-plugin-manager/) or from `mpc/releases/`. Each zip has an `INSTALL.txt`. Used on an MPC Live III; other models have not been tried.
 
 - **Launcher** (MPC OS 3.11): a tile in the mode menu. It closes the MPC software, fills the screen with Luma, and starts the MPC software again when you leave.
 - **Plugin** (MPC OS 3.10.1 or later): an instrument on a track. It follows the MPC's tempo and PLAY button, and is saved with the project.

@@ -1,7 +1,7 @@
-Luma 8 launcher (test version)
-==============================
+Luma 8 launcher
+===============
 The pocket groovebox on the whole MPC screen: eight lanes, pads, Q-Links, sequencer, effects.
-For standalone MPC with MPC OS 3.11 or later. It has NOT been tried on a real MPC yet, so save your work first.
+For standalone MPC with MPC OS 3.11 or later. Used on an MPC Live III; other models have not been tried. Save your work first.
 
 INSTALL
 1. Unzip. Copy the "Launchers" folder to the top level of an SD card or USB drive
