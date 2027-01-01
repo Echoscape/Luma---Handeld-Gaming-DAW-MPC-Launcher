@@ -18,6 +18,8 @@ jobs:
           python3 -m venv /tmp/v && /tmp/v/bin/pip -q install numpy
           g++ -std=c++17 -O2 -fPIC -shared engine/luma_api.cpp -o /tmp/libluma.so -lpthread
           /tmp/v/bin/python engine/test/engine_test.py /tmp/libluma.so
+      - name: Test the buttons
+        run: javac -d /tmp/t android/src/us/thumpermusic/luma/Pad.java android/test/PadTest.java && java -cp /tmp/t us.thumpermusic.luma.PadTest
       - name: Version
         id: v
         run: echo "name=$(grep -o 'versionName="[^"]*"' android/AndroidManifest.xml | cut -d'"' -f2)" >> "$GITHUB_OUTPUT"

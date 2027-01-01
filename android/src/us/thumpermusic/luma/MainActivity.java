@@ -5,6 +5,8 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Base64;
 import android.util.Log;
 import android.view.InputDevice;
@@ -39,8 +41,12 @@ public class MainActivity extends Activity {
     static volatile boolean ready = false;
     volatile boolean direct = false, showing = false;
     final int[][] load = new int[8][2];
-    boolean select = false, sawTriggerKeys = false, sawDpadKeys = false, l2 = false, r2 = false;
-    int hatX = 0, hatY = 0;
+    boolean select = false;
+    final Handler hands = new Handler(Looper.getMainLooper());
+    final Pad pad = new Pad(new Pad.Out() {
+        public void button(int c, boolean down, boolean repeat) { MainActivity.this.button(c, down, repeat); if (down && !repeat && c >= Pad.UP && c <= Pad.RIGHT) again(c, 420); }
+        public void raw(String id) { js("window.__raw&&__raw('" + id + "')"); }
+    });
     final boolean[] held = new boolean[8];
 
     @Override protected void onCreate(Bundle b) {
@@ -82,6 +88,7 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(web);
+        try { pad.teach(new String(bytes(file("buttons")), "UTF-8")); } catch (IOException e) { /* nothing taught yet */ }
         worker.execute(new Runnable() { public void run() {
             if (!ready) { Engine.prepare(); ready = true; }
             if (showing) Engine.resume();
@@ -96,6 +103,7 @@ public class MainActivity extends Activity {
         worker.execute(new Runnable() { public void run() { if (ready && showing) Engine.resume(); }});
     }
     @Override protected void onPause() {
+        pad.clear();
         js("window.__pause&&__pause()");
         for (int i = 0; i < 8; i++) if (held[i]) { held[i] = false; if (ready) Engine.key(i, 0); }
         select = false;
@@ -137,29 +145,29 @@ public class MainActivity extends Activity {
         }
         js("window.__key&&__key(" + c + "," + down + "," + repeat + ")");
     }
+    /** A hat or stick held down doesn't repeat the way a key does, so this does it. */
+    void again(final int c, int wait) {
+        hands.postDelayed(new Runnable() { public void run() { if (pad.needsRepeat(c)) { button(c, true, true); again(c, 90); } }}, wait);
+    }
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
-        int c = e.getKeyCode();
-        boolean pad = KeyEvent.isGamepadButton(c) || (c >= KeyEvent.KEYCODE_DPAD_UP && c <= KeyEvent.KEYCODE_DPAD_RIGHT);
-        if (!pad && c != KeyEvent.KEYCODE_BACK) return super.dispatchKeyEvent(e);
-        if (c == KeyEvent.KEYCODE_BUTTON_L2 || c == KeyEvent.KEYCODE_BUTTON_R2) sawTriggerKeys = true;
-        if (c >= KeyEvent.KEYCODE_DPAD_UP && c <= KeyEvent.KEYCODE_DPAD_RIGHT) sawDpadKeys = true;
-        if (e.getAction() == KeyEvent.ACTION_DOWN) button(c, true, e.getRepeatCount() > 0);
-        else if (e.getAction() == KeyEvent.ACTION_UP) button(c, false, false);
+        int c = e.getKeyCode(), s = e.getSource();
+        boolean controls = KeyEvent.isGamepadButton(c) || (c >= KeyEvent.KEYCODE_DPAD_UP && c <= KeyEvent.KEYCODE_DPAD_RIGHT) || (c >= KeyEvent.KEYCODE_DPAD_UP_LEFT && c <= KeyEvent.KEYCODE_DPAD_DOWN_RIGHT)
+            || (c >= KeyEvent.KEYCODE_SYSTEM_NAVIGATION_UP && c <= KeyEvent.KEYCODE_SYSTEM_NAVIGATION_RIGHT) || c == KeyEvent.KEYCODE_BACK;
+        boolean system = c == KeyEvent.KEYCODE_VOLUME_UP || c == KeyEvent.KEYCODE_VOLUME_DOWN || c == KeyEvent.KEYCODE_VOLUME_MUTE || c == KeyEvent.KEYCODE_POWER || c == KeyEvent.KEYCODE_HOME;
+        boolean fromPad = (s & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD || (s & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK || (s & InputDevice.SOURCE_DPAD) == InputDevice.SOURCE_DPAD;
+        if (system || !(controls || fromPad || pad.learning)) return super.dispatchKeyEvent(e);
+        if (e.getAction() == KeyEvent.ACTION_DOWN) pad.key(c, true, e.getRepeatCount() > 0);
+        else if (e.getAction() == KeyEvent.ACTION_UP) pad.key(c, false, false);
         return true;
     }
-    // Some handhelds report L2, R2 and the D-pad as axes: turn those into the same buttons.
     @Override public boolean dispatchGenericMotionEvent(MotionEvent e) {
-        if ((e.getSource() & InputDevice.SOURCE_JOYSTICK) != InputDevice.SOURCE_JOYSTICK || e.getAction() != MotionEvent.ACTION_MOVE) return super.dispatchGenericMotionEvent(e);
-        if (!sawTriggerKeys) {
-            float l = Math.max(e.getAxisValue(MotionEvent.AXIS_LTRIGGER), e.getAxisValue(MotionEvent.AXIS_BRAKE)), r = Math.max(e.getAxisValue(MotionEvent.AXIS_RTRIGGER), e.getAxisValue(MotionEvent.AXIS_GAS));
-            if (l2 ? l < .3f : l > .5f) { l2 = !l2; button(KeyEvent.KEYCODE_BUTTON_L2, l2, false); }
-            if (r2 ? r < .3f : r > .5f) { r2 = !r2; button(KeyEvent.KEYCODE_BUTTON_R2, r2, false); }
-        }
-        if (!sawDpadKeys) {
-            int x = Math.round(e.getAxisValue(MotionEvent.AXIS_HAT_X)), y = Math.round(e.getAxisValue(MotionEvent.AXIS_HAT_Y));
-            if (x != hatX) { if (hatX != 0) button(hatX < 0 ? KeyEvent.KEYCODE_DPAD_LEFT : KeyEvent.KEYCODE_DPAD_RIGHT, false, false); if (x != 0) button(x < 0 ? KeyEvent.KEYCODE_DPAD_LEFT : KeyEvent.KEYCODE_DPAD_RIGHT, true, false); hatX = x; }
-            if (y != hatY) { if (hatY != 0) button(hatY < 0 ? KeyEvent.KEYCODE_DPAD_UP : KeyEvent.KEYCODE_DPAD_DOWN, false, false); if (y != 0) button(y < 0 ? KeyEvent.KEYCODE_DPAD_UP : KeyEvent.KEYCODE_DPAD_DOWN, true, false); hatY = y; }
-        }
+        int s = e.getSource();
+        if ((s & InputDevice.SOURCE_CLASS_JOYSTICK) == 0 && (s & InputDevice.SOURCE_DPAD) != InputDevice.SOURCE_DPAD && (s & InputDevice.SOURCE_GAMEPAD) != InputDevice.SOURCE_GAMEPAD) return super.dispatchGenericMotionEvent(e);
+        if (e.getActionMasked() != MotionEvent.ACTION_MOVE) return true;
+        for (int h = 0; h < e.getHistorySize(); h++) for (int a : Pad.AXES) pad.axis(a, e.getHistoricalAxisValue(a, h));   // quick taps arrive bundled together
+        InputDevice d = e.getDevice();
+        for (int a : Pad.AXES) pad.axis(a, e.getAxisValue(a));
+        if (d != null) for (InputDevice.MotionRange m : d.getMotionRanges()) { int a = m.getAxis(); boolean known = false; for (int k : Pad.AXES) known |= k == a; if (!known) pad.axis(a, e.getAxisValue(a)); }
         return true;
     }
 
@@ -207,6 +215,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void key(int b, int d) { Engine.key(b, d); }
         @JavascriptInterface public void keymap(int s, float v) { Engine.keymap(s, v); }
         @JavascriptInterface public void direct(boolean on) { direct = on; }
+        @JavascriptInterface public void learn(final boolean on) { runOnUiThread(new Runnable() { public void run() { pad.learn(on); }}); }
+        @JavascriptInterface public void teach(final String map) { write("buttons", map); runOnUiThread(new Runnable() { public void run() { pad.teach(map); }}); }
         @JavascriptInterface public void leave() { runOnUiThread(new Runnable() { public void run() { moveTaskToBack(true); }}); }
         @JavascriptInterface public void log(String t) { Log.w("Luma", t); }
         @JavascriptInterface public String read(String k) { File f = file(k); if (!f.exists()) return ""; try { return new String(bytes(f), "UTF-8"); } catch (IOException e) { return ""; } }
