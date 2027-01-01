@@ -106,7 +106,8 @@ const cyc = (k, n) => { const v = (L().p[P[k]] + 1) % n; setP(k, v); };
 const TEACH = [['Left', 'on the D-pad', 21], ['Down', 'on the D-pad', 20], ['Up', 'on the D-pad', 19], ['Right', 'on the D-pad', 22], ['Y', 'the button with Y on it', 100], ['B', 'the button with B on it', 97], ['X', 'the button with X on it', 99], ['A', 'the button with A on it', 96]]; let tq = [], tmsg = '', teaching = false;
 function teachEnd() { if (teaching) { teaching = false; N.learn(false); } }
 let rawT = 0;                                                               // one press can send two signals: the first one counts
-window.__raw = (id) => { if (over !== 'teach' || performance.now() - rawT < 300) return; rawT = performance.now(); if (tq.includes(id)) { tmsg = 'You already used that one for ' + TEACH[tq.indexOf(id)][0]; draw(); return; } tmsg = 'Got it (' + id + ')'; teachNext(id); };
+const gotRaw = (id) => { if (tq.includes(id)) { tmsg = 'You already used that one for ' + TEACH[tq.indexOf(id)][0]; draw(); return; } tmsg = 'Got it (' + id + ')'; teachNext(id); };
+window.__raw = (id) => { if (over !== 'teach' || performance.now() - rawT < 300) return; gotRaw(id); rawT = performance.now(); };
 function teachNext(id) { tq.push(id); if (tq.length < 8) { draw(); return; } teachEnd(); const m = tq.map((x, i) => x && `${x}=${TEACH[i][2]}`).filter(Boolean).join(','); if (m) N.teach(m); over = null; draw(); toast(m ? 'Buttons set up' : 'Nothing changed'); }
 const sayOff = () => toast('Synth lanes only');
 const ACT = {

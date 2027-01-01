@@ -1,4 +1,4 @@
-"""Uses the app the way a person would, with the real engine: buttons, touch, recording, saving.   start app_server.py first;  python3 engine/test/app_test.py http://127.0.0.1:8123"""
+"""Uses the app the way a person would, with the real engine: buttons, touch, recording, saving.   start app_server.py first, with an empty folder for saves;  python3 engine/test/app_test.py http://127.0.0.1:8123"""
 import base64, json, struct, sys, wave, math, io
 from playwright.sync_api import sync_playwright
 bad = 0
@@ -25,7 +25,7 @@ with sync_playwright() as p:
     for e in range(9):
         for i in range(J(f"SOUNDS[{e}].length")):
             J(f"pickLane(1);L().e={e};cmd('p 1 25 {e}');pickSound({i});keymap();draw()"); J("touchNote(2,true)"); m = 0
-            for _ in range(5 if J("L().p[P.att]") < .3 else 12): wait(90); m = max(m, lv())
+            for _ in range(9 if J("L().p[P.att]") < .3 else 24): wait(45); m = max(m, lv())
             J("touchNote(2,false)"); J("cmd('x')"); wait(60)
             if m < .012 or m > .99: check(False, f"sound {J(f'SOUNDS[{e}][{i}][0]')} level {m:.3f}")
     check(True, "every starter sound was played"); J("load(1);draw()"); J("cmd('t 1')"); wait(14000); open("/tmp/luma-demo.pcm", "wb").write(base64.b64decode(J("LumaNative._tape(13)"))); check(not er and not J("LumaNative._log()"), f"no errors in the app {er[:2]}"); b.close()

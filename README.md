@@ -3,7 +3,7 @@
 A pocket groovebox by ECHOSCAPE: eight sound engines, drums, arps and Chop Lab's 2,100 chop recipes.
 Made for the ANBERNIC RG Rotate (720 x 720, Android 12). The MPC launcher and plugin will use the same sound engine.
 
-**Status: 0.1.1, test build.**
+**Status: 0.1.2, test build.**
 
 If a button does nothing or does the wrong thing: Song > Set up buttons, then press each one once.
 
