@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Turns Luma's two fonts into letters the launcher can draw: assets.bin (pixels) and assets_gen.h (where each letter is).
-usage: gen_assets.py <web folder> <out folder>       needs fonttools, brotli and Pillow"""
+usage: gen_assets.py <web folder> <out folder> [small]      small: for the 320x240 MPC Sample. Needs fonttools, brotli and Pillow"""
 import io, os, sys
 from fontTools.ttLib import TTFont
 from PIL import Image, ImageDraw, ImageFont
-WEB, OUT = sys.argv[1:3]
+WEB, OUT = sys.argv[1:3]; SMALL = sys.argv[3:] == ['small']
 CHARS = [chr(c) for c in range(32, 127)] + list('·–−×…°')
 FONTS = {'Huge': ('unbounded-700', 40), 'Title': ('unbounded-700', 27), 'Name': ('unbounded-500', 21), 'Small': ('unbounded-500', 17), 'Big': ('azeret-600', 27), 'Bold': ('azeret-600', 21), 'Text': ('azeret-500', 19), 'Tiny': ('azeret-500', 16)}
+if SMALL: FONTS = {'Huge': ('unbounded-700', 30), 'Title': ('unbounded-700', 16), 'Name': ('unbounded-500', 13), 'Small': ('unbounded-500', 11), 'Big': ('azeret-600', 18), 'Bold': ('azeret-600', 13), 'Text': ('azeret-600', 12), 'Tiny': ('azeret-600', 10)}
 px = bytearray(); g = []; f = []
 for name, (file, size) in FONTS.items():
     b = io.BytesIO(); t = TTFont(os.path.join(WEB, file + '.woff2')); t.flavor = None; cmap = t.getBestCmap(); t.save(b); b.seek(0); font = ImageFont.truetype(b, size); asc, desc = font.getmetrics(); cap = -font.getbbox('H', anchor='ls')[1]

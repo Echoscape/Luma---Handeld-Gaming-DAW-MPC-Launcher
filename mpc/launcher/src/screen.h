@@ -27,7 +27,11 @@
 #include "drm_abi.h"
 
 namespace screen {
-constexpr int W = 1280, H = 800;
+#ifndef LUMA_W                                                            // the MPC Sample version draws 320 x 240
+#define LUMA_W 1280
+#define LUMA_H 800
+#endif
+constexpr int W = LUMA_W, H = LUMA_H;
 inline void nap(long ms) { timespec t{ms / 1000, (ms % 1000) * 1000000L}; nanosleep(&t, nullptr); }
 inline std::string env(const char* k, const char* def) { const char* v = std::getenv(k); return v && *v ? v : def; }
 

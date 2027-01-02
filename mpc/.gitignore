@@ -3,3 +3,5 @@ launcher/dist/
 plugin/build/
 __pycache__/
 plugin/skin/images/
+sample/build/
+sample/dist/

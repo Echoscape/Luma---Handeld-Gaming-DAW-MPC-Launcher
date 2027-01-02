@@ -30,6 +30,9 @@ struct drm_mode_get_connector {
     uint32_t connection, mm_width, mm_height, subpixel, pad;
 };
 struct drm_mode_fb_cmd { uint32_t fb_id, width, height, pitch, bpp, depth, handle; };
+struct drm_mode_fb_cmd2 { uint32_t fb_id, width, height, pixel_format, flags, handles[4], pitches[4], offsets[4]; uint64_t modifier[4]; };
+struct drm_mode_fb_dirty_cmd { uint32_t fb_id, flags, color, num_clips; uint64_t clips_ptr; };
+struct drm_clip_rect { unsigned short x1, y1, x2, y2; };
 struct drm_mode_create_dumb { uint32_t height, width, bpp, flags, handle, pitch; uint64_t size; };
 struct drm_mode_map_dumb { uint32_t handle, pad; uint64_t offset; };
 struct drm_mode_destroy_dumb { uint32_t handle; };
@@ -43,6 +46,8 @@ struct drm_mode_destroy_dumb { uint32_t handle; };
 #define DRM_IOCTL_MODE_GETCONNECTOR  _IOWR('d', 0xA7, struct drm_mode_get_connector)
 #define DRM_IOCTL_MODE_ADDFB         _IOWR('d', 0xAE, struct drm_mode_fb_cmd)
 #define DRM_IOCTL_MODE_RMFB          _IOWR('d', 0xAF, unsigned int)
+#define DRM_IOCTL_MODE_DIRTYFB       _IOWR('d', 0xB1, struct drm_mode_fb_dirty_cmd)
+#define DRM_IOCTL_MODE_ADDFB2        _IOWR('d', 0xB8, struct drm_mode_fb_cmd2)
 #define DRM_IOCTL_MODE_CREATE_DUMB   _IOWR('d', 0xB2, struct drm_mode_create_dumb)
 #define DRM_IOCTL_MODE_MAP_DUMB      _IOWR('d', 0xB3, struct drm_mode_map_dumb)
 #define DRM_IOCTL_MODE_DESTROY_DUMB  _IOWR('d', 0xB4, struct drm_mode_destroy_dumb)

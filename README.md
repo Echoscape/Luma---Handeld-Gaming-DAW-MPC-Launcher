@@ -36,6 +36,10 @@ Download both from the [ECHOSCAPE Plugin Store](https://echoscape.github.io/Echo
 - **Launcher** (MPC OS 3.11): a tile in the mode menu. It closes the MPC software, fills the screen with Luma, and starts the MPC software again when you leave.
 - **Plugin** (MPC OS 3.10.1 or later): an instrument on a track. It follows the MPC's tempo and PLAY button, and is saved with the project.
 
+### MPC Sample (test version, not tried on a real one yet)
+
+`mpc/releases/Luma-8-MPC-Sample-0.1.0-test.zip` runs Luma as its own app from the microSD card. It needs firmware 1.4 and Developer Mode. Akai's software stays installed and starts again when you leave Luma. Steps and controls are in the zip's `LUMA-READ-ME.txt`.
+
 ## What is where
 
 - `engine/` the sound: `luma.h`, with Chop Lab's sample analysis and recipes in `engine/chop/`
@@ -43,6 +47,7 @@ Download both from the [ECHOSCAPE Plugin Store](https://echoscape.github.io/Echo
 - `android/` the app around them
 - `mpc/shared/` songs, sounds and recipes for both MPC versions
 - `mpc/launcher/`, `mpc/plugin/` the two MPC versions: `build.sh` builds each, `test/` runs it with stand-ins for the MPC
+- `mpc/sample/` the MPC Sample version, built and tested the same way
 - `engine/test/` the tests: `engine_test.py` measures the sounds, `app_test.py` uses the whole app
 
 Fonts: Unbounded and Azeret Mono, under the SIL Open Font License (`web/FONT-LICENSES.txt`).
