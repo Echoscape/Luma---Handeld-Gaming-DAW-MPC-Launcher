@@ -1,4 +1,4 @@
-// canvas.h - a 1280x800 picture in memory: boxes, letters, lines and dials. Everything is clipped, so a small part is quick to redraw.
+// canvas.h - a picture in memory (1280x800, or 320x240 on the MPC Sample): boxes, letters, lines and dials. Everything is clipped, so a small part is quick to redraw.
 // SPDX-License-Identifier: MIT, Copyright (c) 2026 ECHOSCAPE
 #pragma once
 #include "assets_gen.h"
